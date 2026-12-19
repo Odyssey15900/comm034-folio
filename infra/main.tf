@@ -81,9 +81,10 @@ resource "terraform_data" "release" {
   provisioner "local-exec" {
     command = "python publish.py"
     environment = {
-      TARGET_SUB = var.subscription_id
-      TARGET_RG  = azurerm_resource_group.folio.name
-      TARGET_APP = azurerm_function_app_flex_consumption.app.name
+      TARGET_SUB  = var.subscription_id
+      TARGET_RG   = azurerm_resource_group.folio.name
+      TARGET_APP  = azurerm_function_app_flex_consumption.app.name
+      TARGET_HOST = azurerm_function_app_flex_consumption.app.default_hostname
     }
   }
 }

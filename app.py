@@ -57,7 +57,8 @@ def failed(error):
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok")
+    stamp = Path(__file__).with_name("build.txt")
+    return jsonify(status="ok", build=stamp.read_text().strip() if stamp.exists() else "local")
 
 
 @app.get("/")
