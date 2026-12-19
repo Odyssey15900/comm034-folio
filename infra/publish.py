@@ -25,23 +25,26 @@ def pack(target):
         for name in sorted(files):
             data = (root / name).read_bytes()
             digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
-            bundle.writestr(name, data)
-        bundle.writestr("build.txt", digest.hexdigest())
+            bundle.write(root / name, name)
+        with tempfile.TemporaryDirectory() as tmp:
+            stamp = Path(tmp) / "build.txt"
+            stamp.write_text(digest.hexdigest(), encoding="ascii")
+            bundle.write(stamp, "build.txt")
     return digest.hexdigest()
 
 
-def verify(host, build):
-    for _ in range(36):
+def verify(host, build, attempts=36):
+    for _ in range(attempts):
         try:
             with urllib.request.urlopen("https://" + host + "/health", timeout=12) as response:
                 data = json.load(response)
             if data.get("status") == "ok" and data.get("build") == build:
                 print("Confirmed deployed application build", build)
-                return
+                return True
         except (OSError, ValueError, urllib.error.URLError):
             pass
         time.sleep(5)
-    raise SystemExit("No matching live package was found.")
+    return False
 
 
 
@@ -54,16 +57,19 @@ def configure_host(cli, sub):
     settings = json.loads(subprocess.check_output(
         cmd + ["list", *target, "-o", "json"], text=True))
     values = {s["name"]: s["value"] for s in settings}
-    setting = values.get("AzureWebJobsStorage")
-    if setting is None:
+    empty = []
+    for name in ("AzureWebJobsStorage", "DEPLOYMENT_STORAGE_CONNECTION_STRING"):
+        if name not in values:
+            continue
+        parts = dict(s.split("=", 1) for s in values[name].split(";") if "=" in s)
+        if not (parts.get("AccountKey") == "" and parts.get("AccountName")
+                == values["AzureWebJobsStorage__accountName"] == values["FOLIO_ACCOUNT"]
+                and values.get("FOLIO_CLIENT") and "AzureWebJobsStorage__clientId" not in values):
+            raise SystemExit("Unexpected storage setting. Check the managed identities.")
+        empty.append(name)
+    if not empty:
         return
-    parts = dict(s.split("=", 1) for s in setting.split(";") if "=" in s)
-    if not (parts.get("AccountKey") == "" and parts.get("AccountName")
-            == values["AzureWebJobsStorage__accountName"] == values["FOLIO_ACCOUNT"]
-            and values["AzureWebJobsStorage__credential"] == "managedidentity"
-            and values["AzureWebJobsStorage__clientId"] == values["FOLIO_CLIENT"]):
-        raise SystemExit("Unexpected host configuration. Check the storage settings.")
-    subprocess.run(cmd + ["delete", *target, "--setting-names", "AzureWebJobsStorage",
+    subprocess.run(cmd + ["delete", *target, "--setting-names", *empty,
                           "-o", "none", "--only-show-errors"], check=True)
     print("Removed the empty host connection so the managed identity can be used.")
     time.sleep(15)
@@ -79,6 +85,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         zip_path = str(Path(folder) / "source.zip")
         build = pack(zip_path)
+        if verify(os.environ["TARGET_HOST"], build, attempts=3):
+            raise SystemExit(0)
         result = subprocess.run([cli, "functionapp", "deployment", "source", "config-zip",
                         "--subscription", sub, "-g", os.environ["TARGET_RG"],
                         "-n", os.environ["TARGET_APP"], "--src", zip_path,
@@ -88,4 +96,5 @@ if __name__ == "__main__":
             if "Failed to fetch host key to check for function app status" not in result.stderr:
                 raise SystemExit("Deployment failed. Check the Azure deployment log.")
             print("Host key check unavailable. Checking the served build directly.")
-        verify(os.environ["TARGET_HOST"], build)
+        if not verify(os.environ["TARGET_HOST"], build):
+            raise SystemExit("No matching live package was found.")

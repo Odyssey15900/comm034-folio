@@ -39,3 +39,4 @@ output "packages" {
 output "identity" { value = azurerm_user_assigned_identity.runtime.id }
 output "client" { value = azurerm_user_assigned_identity.runtime.client_id }
 output "account" { value = azurerm_storage_account.store.name }
+output "storage_id" { value = azurerm_storage_account.store.id }

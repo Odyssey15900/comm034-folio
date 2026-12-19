@@ -43,6 +43,8 @@ Sign in as **reader** using the local password file. Protect the state, plans an
 
 ## HTTP contract
 
+The Functions host uses its system-assigned identity for host blobs. The user-assigned identity is used for the deployment container, cache and analytical snapshot. Both identities are scoped to this project's storage account. The release script removes only matching provider-generated empty storage connections and checks the application build at /health. It skips a new build when that same version is already running.
+
 All routes except GET /health require the demo login on Azure. Send the custom header `X-Folio: 1` with POST requests. The browser queues up to four requests at a time.
 
 - POST /api/analyse accepts one multipart file under `file` and repeated `analysis` fields containing any of `words`, `starts` and `lengths`. The limit is 3 MiB per file. The response includes the SHA-256, first and current filenames, UTC timestamp, cache status, counts, requested outputs and server processing time.

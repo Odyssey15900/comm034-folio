@@ -52,7 +52,7 @@ resource "azurerm_function_app_flex_consumption" "app" {
   storage_authentication_type                    = "UserAssignedIdentity"
   storage_user_assigned_identity_id              = module.data.identity
   identity {
-    type         = "UserAssigned"
+    type         = "SystemAssigned, UserAssigned"
     identity_ids = [module.data.identity]
   }
   site_config {
@@ -60,8 +60,6 @@ resource "azurerm_function_app_flex_consumption" "app" {
   }
   app_settings = {
     AzureWebJobsStorage__accountName = module.data.account
-    AzureWebJobsStorage__credential  = "managedidentity"
-    AzureWebJobsStorage__clientId    = module.data.client
     FOLIO_ACCOUNT                    = module.data.account
     FOLIO_CLIENT                     = module.data.client
     FOLIO_PASSWORD                   = random_password.reader.result
@@ -70,7 +68,15 @@ resource "azurerm_function_app_flex_consumption" "app" {
   depends_on = [module.data]
 }
 
+resource "azurerm_role_assignment" "host" {
+  scope                            = module.data.storage_id
+  role_definition_name             = "Storage Blob Data Owner"
+  principal_id                     = azurerm_function_app_flex_consumption.app.identity[0].principal_id
+  skip_service_principal_aad_check = true
+}
+
 resource "terraform_data" "release" {
+  depends_on = [azurerm_role_assignment.host]
   triggers_replace = [
     azurerm_function_app_flex_consumption.app.id,
     sha256(join("", [for f in sort(tolist(local.source)) : filesha256("../${f}")]))
