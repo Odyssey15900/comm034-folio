@@ -69,10 +69,9 @@ resource "azurerm_function_app_flex_consumption" "app" {
 }
 
 resource "azurerm_role_assignment" "host" {
-  scope                            = module.data.storage_id
-  role_definition_name             = "Storage Blob Data Owner"
-  principal_id                     = azurerm_function_app_flex_consumption.app.identity[0].principal_id
-  skip_service_principal_aad_check = true
+  scope                = module.data.storage_id
+  role_definition_name = "Storage Blob Data Owner"
+  principal_id         = azurerm_function_app_flex_consumption.app.identity[0].principal_id
 }
 
 resource "terraform_data" "release" {
