@@ -16,7 +16,7 @@ p{color:var(--muted);margin:0 0 16px}
 .intro{margin:44px 0 30px}
 .intro p{font-size:18px}
 .drop{position:relative;background:#edf1e7;border:1.5px dashed #709180;border-radius:8px;padding:32px 5%;min-height:220px;justify-content:space-between}
-.drop img{width:41%;max-height:218px;position:absolute;right:4%;bottom:5%}
+.drop img{width:41%;max-height:196px;position:absolute;right:4%;bottom:5%}
 .drop.over{background:#dbe9d5}
 button{font:600 16px "Segoe UI",Arial,sans-serif;border:1px solid var(--green);border-radius:5px;padding:14px 24px;cursor:pointer;color:white;background:var(--green)}
 button:hover{filter:brightness(1.17)}
