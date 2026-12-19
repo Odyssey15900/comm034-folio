@@ -1,11 +1,18 @@
 """Azure Functions v2 HTTP and timer entry points."""
-import os
+import json
 import azure.functions as func
 import warehouse
 from app import app as flask_app, storage
 
 app = func.FunctionApp()
 http = func.WsgiMiddleware(flask_app.wsgi_app)
+
+
+@app.function_name(name="PublishNow")
+@app.route(route="ops/publish", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def publish_now(req: func.HttpRequest) -> func.HttpResponse:
+    return func.HttpResponse(json.dumps(warehouse.publish(storage(), "Manual")),
+                             mimetype="application/json")
 
 
 @app.function_name(name="FolioWeb")

@@ -1,9 +1,9 @@
 """Flask UI and JSON API. Run python app.py for local development."""
 from functools import lru_cache
-from hmac import compare_digest
+from hashlib import sha256
 import os
 from pathlib import Path
-from flask import Flask, request, jsonify, render_template, Response
+from flask import Flask, request, jsonify, render_template
 from werkzeug.exceptions import HTTPException
 import cache
 import warehouse
@@ -23,17 +23,12 @@ def storage():
     return cache.Local(os.getenv("FOLIO_HOME", "data"))
 
 
+def hosted():
+    return bool(os.getenv("WEBSITE_HOSTNAME") or os.getenv("FOLIO_ACCOUNT"))
+
+
 @app.before_request
 def protect():
-    if request.path == "/health":
-        return
-    password = os.getenv("FOLIO_PASSWORD")
-    if password or os.getenv("WEBSITE_HOSTNAME") or os.getenv("FOLIO_ACCOUNT"):
-        auth = request.authorization
-        if not (password and auth and auth.type == "basic" and auth.username == "reader"
-                and compare_digest((auth.password or "").encode(), password.encode())):
-            return Response("Reader sign-in required.", 401,
-                            {"WWW-Authenticate": 'Basic realm="Folio"'})
     if request.method == "POST" and request.headers.get("X-Folio") != "1":
         return jsonify(error="Missing X-Folio request header."), 403
 
@@ -63,7 +58,7 @@ def health():
 
 @app.get("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", public=hosted())
 
 
 @app.post("/api/analyse")
@@ -84,7 +79,10 @@ def process():
     if not raw or b"\0" in raw:
         return jsonify(error="Choose a non-empty UTF-8 text file."), 400
     try:
-        return jsonify(cache.resolve(storage(), name, raw, selected))
+        label = f"Text {sha256(raw).hexdigest()[:12]}" if hosted() else name
+        result = cache.resolve(storage(), label, raw, selected)
+        result["filename"] = name
+        return jsonify(result)
     except UnicodeDecodeError:
         return jsonify(error="Save this file as UTF-8 and retry."), 400
     except ValueError as error:
@@ -93,6 +91,8 @@ def process():
 
 @app.post("/api/publish")
 def publish():
+    if hosted():
+        return jsonify(error="Manual publication is available to the Azure operator."), 403
     return jsonify(warehouse.publish(storage(), "Manual"))
 
 
@@ -103,7 +103,7 @@ def summary():
 
 @app.get("/reports")
 def reports():
-    return render_template("report.html", data=warehouse.report(storage()))
+    return render_template("report.html", data=warehouse.report(storage()), public=hosted())
 
 
 if __name__ == "__main__":

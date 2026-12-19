@@ -10,10 +10,6 @@ resource "azurerm_resource_group" "folio" {
   tags     = { project = "COMM034" }
 }
 resource "random_id" "suffix" { byte_length = 4 }
-resource "random_password" "reader" {
-  length  = 24
-  special = false
-}
 
 locals {
   name = "${var.prefix}-${random_id.suffix.hex}"
@@ -62,7 +58,6 @@ resource "azurerm_function_app_flex_consumption" "app" {
     AzureWebJobsStorage__accountName = module.data.account
     FOLIO_ACCOUNT                    = module.data.account
     FOLIO_CLIENT                     = module.data.client
-    FOLIO_PASSWORD                   = random_password.reader.result
     FOLIO_SCHEDULE                   = var.schedule
   }
   depends_on = [module.data]
@@ -95,8 +90,4 @@ resource "terraform_data" "release" {
 }
 output "url" {
   value = "https://${azurerm_function_app_flex_consumption.app.default_hostname}"
-}
-output "password" {
-  value     = random_password.reader.result
-  sensitive = true
 }

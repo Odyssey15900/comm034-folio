@@ -19,7 +19,7 @@
 <label><input name="analysis" type="checkbox" value="lengths" checked>Sentence length <small>In words</small></label>
 </fieldset>
 <div class="actions"><button id="run">Analyse texts</button><span id="status" role="status">Choose files to begin.</span></div>
-<p class="note">Use non-sensitive texts. Folio retains filenames, statistics and ranked words. The uploaded text is discarded after processing.</p>
+<p class="note">{% if public %}Use public texts only. Statistics and ranked words can appear in the public report. New uploads are listed under a generated label.{% else %}Use non-sensitive texts. Folio retains filenames, statistics and ranked words.{% endif %} The uploaded text is discarded after processing.</p>
 </form>
 <section id="results" hidden><h2>File comparison</h2><div id="compare" class="scroll"></div><div id="details"></div></section>
 {% endblock %}
