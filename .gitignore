@@ -9,7 +9,7 @@ __pycache__/
 local.settings.json
 *.db*
 *.duckdb*
-data/
+/data/
 build/
 *.zip
 *.log
