@@ -44,6 +44,30 @@ def verify(host, build):
     raise SystemExit("No matching live package was found.")
 
 
+
+def configure_host(cli, sub):
+    # Some Flex provider versions emit a host connection with an empty
+    # AccountKey. An exact setting masks the identity-based setting group.
+    target = ["--subscription", sub, "-g", os.environ["TARGET_RG"],
+              "-n", os.environ["TARGET_APP"]]
+    cmd = [cli, "functionapp", "config", "appsettings"]
+    settings = json.loads(subprocess.check_output(
+        cmd + ["list", *target, "-o", "json"], text=True))
+    values = {s["name"]: s["value"] for s in settings}
+    setting = values.get("AzureWebJobsStorage")
+    if setting is None:
+        return
+    parts = dict(s.split("=", 1) for s in setting.split(";") if "=" in s)
+    if not (parts.get("AccountKey") == "" and parts.get("AccountName")
+            == values["AzureWebJobsStorage__accountName"] == values["FOLIO_ACCOUNT"]
+            and values["AzureWebJobsStorage__credential"] == "managedidentity"
+            and values["AzureWebJobsStorage__clientId"] == values["FOLIO_CLIENT"]):
+        raise SystemExit("Unexpected host configuration. Check the storage settings.")
+    subprocess.run(cmd + ["delete", *target, "--setting-names", "AzureWebJobsStorage",
+                          "-o", "none", "--only-show-errors"], check=True)
+    print("Removed the empty host connection so the managed identity can be used.")
+    time.sleep(15)
+
 if __name__ == "__main__":
     cli = shutil.which("az")
     sub = os.environ["TARGET_SUB"]
@@ -51,6 +75,7 @@ if __name__ == "__main__":
                                       text=True).strip()
     if sub.lower() != current.lower():
         raise SystemExit("Select the intended student subscription in the isolated profile.")
+    configure_host(cli, sub)
     with tempfile.TemporaryDirectory() as folder:
         zip_path = str(Path(folder) / "source.zip")
         build = pack(zip_path)

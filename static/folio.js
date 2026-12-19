@@ -7,7 +7,15 @@ const node = (tag, content) => {
 };
 const fmt = value => value == null ? "—" : value.toLocaleString("en-GB", {maximumFractionDigits: 2});
 async function post(url, body) {
-  const res = await fetch(url, {method:"POST", headers:{"X-Folio":"1"}, body});
+  let res;
+  for (let attempt=0; attempt<2; attempt++) {
+    res=await fetch(url, {method:"POST", headers:{"X-Folio":"1"}, body});
+    if (url!=="/api/analyse" || ![502,503,504].includes(res.status) || attempt) break;
+    await new Promise(resolve=>setTimeout(resolve,700));
+  }
+  if (!res.headers.get("Content-Type")?.includes("application/json")) {
+    throw new Error("The cloud service did not respond. Please retry.");
+  }
   const result = await res.json();
   if (!res.ok) throw new Error(result.error || "Please retry.");
   return result;

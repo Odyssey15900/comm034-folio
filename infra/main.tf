@@ -44,7 +44,7 @@ resource "azurerm_function_app_flex_consumption" "app" {
   runtime_version                                = "3.12"
   maximum_instance_count                         = 40
   instance_memory_in_mb                          = 2048
-  http_concurrency                               = 1
+  http_concurrency                               = 4
   https_only                                     = true
   webdeploy_publish_basic_authentication_enabled = false
   storage_container_type                         = "blobContainer"
