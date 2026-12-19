@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="intro">
+<h1>Compare your texts</h1>
+<p>Explore vocabulary, opening words and sentence length across a collection.</p>
+</section>
+<form id="analyse">
+<section class="drop" id="drop">
+<div><h2>Drop text files here</h2><p>Up to 14 UTF-8 .txt files, 3 MiB each</p>
+<input id="files" type="file" multiple accept=".txt,text/plain" hidden>
+<button type="button" id="choose" class="outline">Choose files</button>
+<button type="button" id="sample" class="link">Try a sample pair</button></div>
+<img src="/static/books.svg" alt="">
+</section>
+<div id="queue" aria-live="polite"></div>
+<fieldset><legend>What would you like to compare?</legend>
+<label><input name="analysis" type="checkbox" value="words" checked>Word frequency <small>Top 50</small></label>
+<label><input name="analysis" type="checkbox" value="starts" checked>Sentence starters <small>Top 30</small></label>
+<label><input name="analysis" type="checkbox" value="lengths" checked>Sentence length <small>In words</small></label>
+</fieldset>
+<div class="actions"><button id="run">Analyse texts</button><span id="status" role="status">Choose files to begin.</span></div>
+<p class="note">Use non-sensitive texts. Folio retains filenames, statistics and ranked words. The uploaded text is discarded after processing.</p>
+</form>
+<section id="results" hidden><h2>File comparison</h2><div id="compare" class="scroll"></div><div id="details"></div></section>
+{% endblock %}

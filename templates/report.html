@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Corpus report{% endblock %}
+{% macro ranks(title,items) %}
+<section><h2>{{ title }}</h2>
+{% for word,n in items %}
+<div class="rank"><span>{{ word }}</span><meter aria-label="{{ word }}" min="0" max="{{ items[0][1] }}" value="{{ n }}"></meter><b>{{ "{:,}".format(n) }}</b></div>
+{% else %}<p>No ranked words yet.</p>{% endfor %}</section>
+{% endmacro %}
+{% block body %}
+<section class="intro"><h1>Corpus report</h1>
+<p>Each distinct text counts once. Publish the latest analyses or wait for the scheduled run.</p>
+<div class="actions"><button id="publish">Publish now</button><span id="status" role="status">{% if data.runs %}Last published {{ data.runs[0][0][:19]|replace('T',' ') }} UTC{% else %}No runs recorded yet.{% endif %}</span></div></section>
+<div class="totals">
+{% for label,value in [('Distinct files', data.files),('Words', data.words),('Sentences',data.sentences),('Words per sentence',data.mean)] %}
+<div><small>{{ label }}</small><strong>{{ "{:,}".format(value) if value is not none else '—' }}</strong></div>
+{% endfor %}</div>
+<section><h2>Publication history</h2>
+<div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Trigger</th><th>New files</th><th>Total files</th></tr></thead>
+<tbody>{% for stamp,kind,added,total in data.runs %}<tr><td>{{ stamp[:19]|replace('T',' ') }}</td><td>{{ kind }}</td><td>{{ added }}</td><td>{{ total }}</td></tr>
+{% else %}<tr><td colspan="4">Analyse a text, then publish it here.</td></tr>{% endfor %}</tbody></table></div></section>
+<div class="pair">{{ ranks("Frequent words",data.top_words) }}{{ ranks("Sentence starters",data.top_starts) }}</div>
+<p class="note">Counts combine each file’s top 50 words and top 30 starters. Terms below those cut-offs can be undercounted.</p>
+<section><h2>Published texts</h2><div class="scroll"><table><thead><tr><th>First filename</th><th>Words</th><th>Sentences</th><th>Mean length</th></tr></thead>
+<tbody>{% for name,n,s,m in data.books %}<tr><td>{{ name }}</td><td>{{ "{:,}".format(n) }}</td><td>{{ "{:,}".format(s) }}</td><td>{{ m if m is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div><p class="note">Showing up to 50 texts by word count and the 12 latest publications.</p></section>
+{% endblock %}
