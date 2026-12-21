@@ -1,5 +1,7 @@
 # Folio
 
+[Watch the Folio demonstration](https://github.com/Odyssey15900/comm034-folio/releases/tag/v1.0)
+
 A Flask application for comparing up to fourteen UTF-8 books. The Azure implementation is a course demonstration. The supplied brief specifies Google Cloud for A4–A6 and GCP billing for A7. Obtain course approval before relying on Azure as a substitute.
 
 ## Run locally
